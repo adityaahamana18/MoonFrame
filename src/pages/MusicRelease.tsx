@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+import { useRef } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Navbar } from '@/components/Navbar';
@@ -12,15 +12,188 @@ import { Footer } from '@/components/Footer';
 import { CustomCursor } from '@/components/CustomCursor';
 import { musicRelease } from '@/data/musicRelease';
 import { useReducedMotion } from '@/hooks/useScrollProgress';
+import { gsap } from 'gsap';
+import { useGSAP } from '@gsap/react';
 
 export function MusicRelease() {
   const navigate = useNavigate();
   const prefersReducedMotion = useReducedMotion();
   const release = musicRelease;
+  const sectionRef = useRef<HTMLElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const subtitleRef = useRef<HTMLParagraphElement>(null);
+  const infoRef = useRef<HTMLDivElement>(null);
+  const artistRef = useRef<HTMLDivElement>(null);
+  const tracklistRef = useRef<HTMLDivElement>(null);
+  const coverRef = useRef<HTMLDivElement>(null);
+  const quickLinksRef = useRef<HTMLDivElement>(null);
+  const playerRef = useRef<HTMLElement>(null);
+  const playerTitleRef = useRef<HTMLHeadingElement>(null);
+  const playerDescRef = useRef<HTMLParagraphElement>(null);
+  const backButtonRef = useRef<HTMLDivElement>(null);
 
   const handleBack = () => {
     navigate(-1);
   };
+
+  // GSAP ScrollTrigger animations
+  useGSAP(() => {
+    const ctx = gsap.context(() => {
+      if (prefersReducedMotion) {
+        // Set all elements to final state
+        [titleRef, subtitleRef, infoRef, artistRef, tracklistRef, coverRef, quickLinksRef, playerTitleRef, playerDescRef, backButtonRef].forEach(ref => {
+          if (ref.current) {
+            gsap.set(ref.current, { opacity: 1, y: 0 });
+          }
+        });
+        return;
+      }
+
+      // Title reveal with char stagger
+      if (titleRef.current) {
+        const text = titleRef.current.textContent || '';
+        titleRef.current.innerHTML = '';
+        const chars = text.split('').map((char) => {
+          const span = document.createElement('span');
+          span.style.display = 'inline-block';
+          span.style.willChange = 'transform, opacity';
+          span.textContent = char === ' ' ? '\u00A0' : char;
+          titleRef.current!.appendChild(span);
+          return span;
+        });
+
+        gsap.fromTo(chars,
+          { opacity: 0, y: 60, rotationX: -90 },
+          {
+            opacity: 1,
+            y: 0,
+            rotationX: 0,
+            duration: 1.2,
+            ease: 'power3.out',
+            stagger: 0.03,
+            delay: 0.2,
+            scrollTrigger: {
+              trigger: titleRef.current,
+              start: 'top 85%',
+              toggleActions: 'play none none reverse',
+            },
+          }
+        );
+      }
+
+      // Subtitle reveal
+      if (subtitleRef.current) {
+        gsap.fromTo(subtitleRef.current,
+          { opacity: 0, y: 40 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 1,
+            ease: 'power3.out',
+            delay: 0.1,
+            scrollTrigger: {
+              trigger: subtitleRef.current,
+              start: 'top 85%',
+              toggleActions: 'play none none reverse',
+            },
+          }
+        );
+      }
+
+      // Back button
+      if (backButtonRef.current) {
+        gsap.fromTo(backButtonRef.current,
+          { opacity: 0, x: 30 },
+          {
+            opacity: 1,
+            x: 0,
+            duration: 0.8,
+            ease: 'power3.out',
+            delay: 0.1,
+            scrollTrigger: {
+              trigger: backButtonRef.current,
+              start: 'top 85%',
+              toggleActions: 'play none none reverse',
+            },
+          }
+        );
+      }
+
+      // Info grid items stagger
+      const infoItems = [artistRef, tracklistRef, coverRef, quickLinksRef].filter(r => r.current);
+      gsap.fromTo(infoItems.map(r => r.current!),
+        { opacity: 0, y: 50 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 1,
+          ease: 'power3.out',
+          stagger: 0.15,
+          delay: 0.3,
+          scrollTrigger: {
+            trigger: infoRef.current,
+            start: 'top 85%',
+            toggleActions: 'play none none reverse',
+          },
+        }
+      );
+
+      // Player section
+      if (playerTitleRef.current) {
+        gsap.fromTo(playerTitleRef.current,
+          { opacity: 0, y: 40 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 1,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: playerTitleRef.current,
+              start: 'top 85%',
+              toggleActions: 'play none none reverse',
+            },
+          }
+        );
+      }
+
+      if (playerDescRef.current) {
+        gsap.fromTo(playerDescRef.current,
+          { opacity: 0, y: 30 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 1,
+            ease: 'power3.out',
+            delay: 0.1,
+            scrollTrigger: {
+              trigger: playerDescRef.current,
+              start: 'top 85%',
+              toggleActions: 'play none none reverse',
+            },
+          }
+        );
+      }
+
+      // Parallax on cover image
+      if (coverRef.current) {
+        const img = coverRef.current.querySelector('img');
+        if (img) {
+          gsap.to(img, {
+            yPercent: 20,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: coverRef.current,
+              start: 'top bottom',
+              end: 'bottom top',
+              scrub: 1,
+            },
+          });
+        }
+      }
+    }, sectionRef.current!);
+
+    return () => ctx.revert();
+  }, { scope: sectionRef, dependencies: [prefersReducedMotion] });
 
   return (
     <div className="min-h-screen bg-moonframe-background text-moonframe-text">
@@ -37,15 +210,10 @@ export function MusicRelease() {
         className="pt-20"
       />
 
-      <section id="info" className="py-20 md:py-32 px-6" aria-labelledby="release-info-heading">
+      <section ref={sectionRef} id="info" className="py-20 md:py-32 px-6" aria-labelledby="release-info-heading">
         <div className="max-w-7xl mx-auto">
-          <div className="flex items-start justify-between gap-8 mb-16">
-            <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: prefersReducedMotion ? 0 : 0.8, ease: 'easeOut' }}
-              className="flex-1"
-            >
+          <div ref={infoRef} className="flex items-start justify-between gap-8 mb-16">
+            <div className="flex-1" style={{ opacity: prefersReducedMotion ? 1 : 0 }}>
               <div className="flex items-center gap-4 mb-6">
                 <span className="font-sans text-xs uppercase tracking-widest text-moonframe-accent">
                   Music Release
@@ -59,20 +227,21 @@ export function MusicRelease() {
                   </span>
                 )}
               </div>
-              <h1 className="font-serif text-5xl md:text-7xl lg:text-8xl font-light tracking-tight text-moonframe-text mb-4">
+              <h1
+                ref={titleRef}
+                className="font-serif text-5xl md:text-7xl lg:text-8xl font-light tracking-tight text-moonframe-text mb-4"
+              >
                 {release.title}
               </h1>
-              <p className="font-serif text-2xl md:text-3xl font-light tracking-tight text-moonframe-accent">
+              <p
+                ref={subtitleRef}
+                className="font-serif text-2xl md:text-3xl font-light tracking-tight text-moonframe-accent"
+              >
                 {release.subtitle}
               </p>
-            </motion.div>
+            </div>
 
-            <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: prefersReducedMotion ? 0 : 0.8, ease: 'easeOut', delay: 0.1 }}
-              className="flex-shrink-0"
-            >
+            <div ref={backButtonRef} className="flex-shrink-0" style={{ opacity: prefersReducedMotion ? 1 : 0 }}>
               <button
                 onClick={handleBack}
                 className="group inline-flex items-center gap-2 px-5 py-3 bg-moonframe-background-secondary border border-moonframe-border hover:border-moonframe-accent hover:bg-moonframe-background transition-all duration-300"
@@ -81,16 +250,11 @@ export function MusicRelease() {
                 <ArrowLeft size={16} className="text-moonframe-text-secondary group-hover:text-moonframe-accent transition-colors" />
                 <span className="font-sans text-sm uppercase tracking-wider text-moonframe-text">Back</span>
               </button>
-            </motion.div>
+            </div>
           </div>
 
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: prefersReducedMotion ? 0 : 0.8, ease: 'easeOut', delay: 0.2 }}
-            className="grid lg:grid-cols-3 gap-8"
-          >
-            <div className="lg:col-span-2 space-y-8">
+          <div className="grid lg:grid-cols-3 gap-8">
+            <div ref={artistRef} className="lg:col-span-2 space-y-8" style={{ opacity: prefersReducedMotion ? 1 : 0 }}>
               <div className="prose prose-invert max-w-none">
                 <h3 className="font-serif text-2xl md:text-3xl font-light tracking-tight text-moonframe-text mb-4">
                   Artist & Production
@@ -126,7 +290,7 @@ export function MusicRelease() {
               </div>
 
               {release.tracklist && release.tracklist.length > 0 && (
-                <div className="prose prose-invert max-w-none">
+                <div ref={tracklistRef} className="prose prose-invert max-w-none">
                   <h3 className="font-serif text-2xl md:text-3xl font-light tracking-tight text-moonframe-text mb-6">
                     Tracklist
                   </h3>
@@ -153,7 +317,7 @@ export function MusicRelease() {
 
             <div className="lg:col-span-1">
               <div className="sticky top-28 space-y-6">
-                <div className="aspect-square bg-moonframe-background-secondary border border-moonframe-border overflow-hidden relative group">
+                <div ref={coverRef} className="aspect-square bg-moonframe-background-secondary border border-moonframe-border overflow-hidden relative group">
                   <img
                     src={release.coverImage}
                     alt={`${release.title} - Cover art`}
@@ -167,7 +331,7 @@ export function MusicRelease() {
                   </div>
                 </div>
 
-                <div className="space-y-3 p-6 bg-moonframe-background-secondary border border-moonframe-border">
+                <div ref={quickLinksRef} className="space-y-3 p-6 bg-moonframe-background-secondary border border-moonframe-border" style={{ opacity: prefersReducedMotion ? 1 : 0 }}>
                   <h4 className="font-sans text-xs uppercase tracking-widest text-moonframe-accent mb-4">
                     Quick Links
                   </h4>
@@ -200,25 +364,29 @@ export function MusicRelease() {
                 </div>
               </div>
             </div>
-          </motion.div>
+          </div>
         </div>
       </section>
 
-      <section id="player" className="py-20 md:py-32 px-6 bg-moonframe-background-secondary border-y border-moonframe-border" aria-labelledby="player-heading">
+      <section ref={playerRef} id="player" className="py-20 md:py-32 px-6 bg-moonframe-background-secondary border-y border-moonframe-border" aria-labelledby="player-heading">
         <div className="max-w-4xl mx-auto">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: prefersReducedMotion ? 0 : 0.8, ease: 'easeOut' }}
-            className="mb-12 text-center"
-          >
-            <h2 id="player-heading" className="font-serif text-4xl md:text-5xl lg:text-6xl font-light tracking-tight text-moonframe-text">
+          <div className="mb-12 text-center">
+            <h2
+              ref={playerTitleRef}
+              id="player-heading"
+              className="font-serif text-4xl md:text-5xl lg:text-6xl font-light tracking-tight text-moonframe-text"
+              style={{ opacity: prefersReducedMotion ? 1 : 0 }}
+            >
               Music Video
             </h2>
-            <p className="font-sans text-lg text-moonframe-text-secondary mt-4 max-w-2xl mx-auto">
+            <p
+              ref={playerDescRef}
+              className="font-sans text-lg text-moonframe-text-secondary mt-4 max-w-2xl mx-auto"
+              style={{ opacity: prefersReducedMotion ? 1 : 0 }}
+            >
               Experience the visual companion to <span className="text-moonframe-text">{release.title}</span>.
             </p>
-          </motion.div>
+          </div>
 
           <MediaPlayer
             mediaUrl={release.mediaUrl}
