@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Instagram, Twitter, Youtube, Mail, ArrowUp } from 'lucide-react';
+import { Instagram, Twitter, Youtube, Mail, ArrowUp, Linkedin, Github } from 'lucide-react';
 
 interface FooterProps {
   className?: string;
@@ -30,9 +30,11 @@ export function Footer({ className = '' }: FooterProps) {
   };
 
   const socialIcons = {
-    instagram: <Instagram size={20} />,
-    twitter: <Twitter size={20} />,
-    youtube: <Youtube size={20} />,
+    instagram: { icon: <Instagram size={20} />, url: 'https://instagram.com' },
+    twitter: { icon: <Twitter size={20} />, url: 'https://twitter.com' },
+    youtube: { icon: <Youtube size={20} />, url: 'https://youtube.com' },
+    linkedin: { icon: <Linkedin size={20} />, url: 'https://linkedin.com/in/adityaahamana' },
+    github: { icon: <Github size={20} />, url: 'https://github.com/adityaahamana18' },
   };
 
   return (
@@ -53,10 +55,10 @@ export function Footer({ className = '' }: FooterProps) {
               Every release deserves its own universe.
             </p>
             <div className="flex items-center gap-4">
-              {Object.entries(socialIcons).map(([platform, icon]) => (
+              {Object.entries(socialIcons).map(([platform, { icon, url }]) => (
                 <a
                   key={platform}
-                  href={`https://${platform}.com`}
+                  href={url}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="group p-2 text-moonframe-text-secondary hover:text-moonframe-accent transition-colors duration-300"
